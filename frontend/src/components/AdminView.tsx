@@ -5,7 +5,7 @@ import type { AdminStats, AuditLog, Department, Feedback, PolicyDetail, ToolTrac
 interface Props {
   user: UserSummary;
   departments: Department[];
-  onSwitchAccount: (account: string) => Promise<void>;
+  onOpenAuth: () => void;
   onToast: (msg: string) => void;
   onDataChanged: () => void;
 }
@@ -13,7 +13,7 @@ interface Props {
 export const AdminView: React.FC<Props> = ({
   user,
   departments,
-  onSwitchAccount,
+  onOpenAuth,
   onToast,
   onDataChanged,
 }) => {
@@ -75,19 +75,14 @@ export const AdminView: React.FC<Props> = ({
   if (!hasAdminAccess) {
     return (
       <div className="page-wrap">
-        <div className="card" style={{ maxWidth: 680 }}>
-          <div className="eyebrow">RBAC 权限边界保护</div>
-          <h2>当前账号（{user.display_name}）为普通学生角色</h2>
+        <div className="card" style={{ maxWidth: 560 }}>
+          <h2>需要运营管理权限</h2>
           <p>
-            依据系统设计书的 RBAC 最小权限原则，政策录入、双人核验与发布仅对「政策录入员」「政策核验员」或「管理员」开放。
-            你可以一键切换至演示管理账号，现场体验“录入 → 禁止自审拦截 → 切换核验员通过发布 → 学生问答立即可查”完整闭环：
+            当前账号（{user.display_name}）为普通学生角色，无权访问政策录入与核验管理后台。请使用具有录入员、核验员或管理员权限的账号密码登录。
           </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
-            <button className="primary-button" onClick={() => onSwitchAccount('editor_wang')}>
-              切换为：王老师（政策录入员）
-            </button>
-            <button className="outline-button" onClick={() => onSwitchAccount('verifier_zhang')}>
-              切换为：张老师（政策核验员）
+          <div style={{ marginTop: 14 }}>
+            <button className="primary-button" onClick={onOpenAuth}>
+              使用管理账号登录
             </button>
           </div>
         </div>
@@ -173,8 +168,8 @@ export const AdminView: React.FC<Props> = ({
               ＋ 新建政策草稿
             </button>
           )}
-          <button className="quiet-button" onClick={() => onSwitchAccount('student_lin')}>
-            回到学生视图体验问答 ↗
+          <button className="quiet-button" onClick={onOpenAuth}>
+            切换管理账号
           </button>
         </div>
       </div>

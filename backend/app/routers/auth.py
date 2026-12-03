@@ -21,13 +21,12 @@ from app.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_DEMO_META = {
-    "student_lin": ("本科生", "大三 · 计算机科学与技术 · 旗山校区"),
-    "student_chen": ("研究生", "研一 · 软件工程 · 旗山校区（用于演示本研规则差异）"),
-    "editor_wang": ("政策录入员", "可新建/修订政策草稿，不能审核自己录入的草稿"),
-    "verifier_zhang": ("政策核验员", "可执行双人核验、发布版本与处理用户反馈"),
-    "admin_fzu": ("系统管理员", "全权限视图与系统审计"),
+# 仅允许低权限普通学生访客账号免密试用；所有管理/录入/核验账号严格禁止免密切换
+_GUEST_DEMO_META = {
+    "student_lin": ("本科生访客", "大三 · 计算机科学与技术 · 旗山校区"),
+    "student_chen": ("研究生访客", "研一 · 软件工程 · 旗山校区"),
 }
+_PRIVILEGED_ROLES = {"EDITOR", "VERIFIER", "ADMIN"}
 
 
 def serialize_user(user: User, role_codes: set[str]) -> UserSummaryDTO:
@@ -52,7 +51,7 @@ def serialize_user(user: User, role_codes: set[str]) -> UserSummaryDTO:
 
 @router.get("/demo-accounts", response_model=list[DemoAccountDTO])
 def list_demo_accounts(db: Session = Depends(get_db)) -> list[DemoAccountDTO]:
-    """返回演示账号列表，便于发布会现场快速切换角色体验。"""
+    """仅返回低权限学生访客体验账号，绝不暴露管理/录入/核验账号。"""
     users = (
         db.execute(
             select(User)
@@ -66,10 +65,12 @@ def list_demo_accounts(db: Session = Depends(get_db)) -> list[DemoAccountDTO]:
     )
     items: list[DemoAccountDTO] = []
     for u in users:
-        if u.account not in _DEMO_META:
+        if u.account not in _GUEST_DEMO_META:
             continue
         role_codes = sorted({ur.role.role_code for ur in u.roles if ur.role})
-        role_label, summary = _DEMO_META[u.account]
+        if _PRIVILEGED_ROLES.intersection(role_codes):
+            continue
+        role_label, summary = _GUEST_DEMO_META[u.account]
         items.append(
             DemoAccountDTO(
                 account=u.account,
@@ -158,11 +159,14 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> LoginRe
 
 @router.post("/demo-switch", response_model=LoginResponse)
 def demo_switch(payload: DemoSwitchRequest, db: Session = Depends(get_db)) -> LoginResponse:
-    """演示环境快捷切换预置角色账号（仅限内置演示账号）。"""
-    if payload.account not in _DEMO_META:
+    """访客免登录体验入口：严格禁止切换任何管理/录入/核验高权限账号。"""
+    if payload.account not in _GUEST_DEMO_META:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "DEMO_ACCOUNT_NOT_FOUND", "message": "未找到该演示账号"},
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "FORBIDDEN_PRIVILEGED_SWITCH",
+                "message": "管理与运营账号禁止免密切换，请使用账号和密码登录",
+            },
         )
     user = (
         db.execute(
@@ -176,9 +180,17 @@ def demo_switch(payload: DemoSwitchRequest, db: Session = Depends(get_db)) -> Lo
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"code": "DEMO_ACCOUNT_NOT_FOUND", "message": "演示账号未初始化"},
+            detail={"code": "DEMO_ACCOUNT_NOT_FOUND", "message": "访客账号未初始化"},
         )
     role_codes = {ur.role.role_code for ur in user.roles if ur.role}
+    if _PRIVILEGED_ROLES.intersection(role_codes):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "FORBIDDEN_PRIVILEGED_SWITCH",
+                "message": "高权限账号必须使用密码登录",
+            },
+        )
     token = create_access_token(user.user_id, user.account, sorted(role_codes))
     return LoginResponse(access_token=token, user=serialize_user(user, role_codes))
 

@@ -389,6 +389,25 @@ def test_student_self_registration_login_and_isolation(client):
     assert all(c["title"] != "我的专属清单" for c in lin_lists)
 
 
+def test_demo_switch_blocks_privileged_admin_accounts(client):
+    """生产安全红线：任何人禁止通过 demo-switch 免密切换管理员/录入员/核验员。"""
+    demo_list = client.get("/api/v1/auth/demo-accounts").json()
+    demo_names = {item["account"] for item in demo_list}
+    assert "admin_fzu" not in demo_names
+    assert "editor_wang" not in demo_names
+    assert "verifier_zhang" not in demo_names
+
+    for privileged in ("admin_fzu", "editor_wang", "verifier_zhang"):
+        resp = client.post("/api/v1/auth/demo-switch", json={"account": privileged})
+        assert resp.status_code == 403
+        assert resp.json()["code"] == "FORBIDDEN_PRIVILEGED_SWITCH"
+
+    # 普通访客学生账号仍可免密试用
+    ok = client.post("/api/v1/auth/demo-switch", json={"account": "student_lin"})
+    assert ok.status_code == 200
+    assert ok.json()["user"]["roles"] == ["STUDENT"]
+
+
 def test_feishu_v4_policies_and_official_urls(client):
     h_lin = auth_headers(client, "student_lin")
     cid = client.post("/api/v1/conversations", json={"title": "v4政策验证"}, headers=h_lin).json()["conversation_id"]

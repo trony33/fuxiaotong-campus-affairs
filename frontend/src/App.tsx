@@ -212,8 +212,9 @@ export const App: React.FC = () => {
     setSavedToken(res.access_token);
     setConversationId(null);
     setMessages([]);
+    if (view === 'admin') setView('assistant');
     await syncUserWorkspace(res.user);
-    showToast('已退出个人账号，返回默认演示体验');
+    showToast('已退出登录');
   };
 
   const handleSendQuestion = async (question: string) => {
@@ -376,7 +377,8 @@ export const App: React.FC = () => {
     );
   }
 
-  const isDemoUser = demoAccounts.some((acc) => acc.account === user.account);
+  const isGuestUser = demoAccounts.some((acc) => acc.account === user.account);
+  const canAccessAdmin = user.roles.some((r) => ['EDITOR', 'VERIFIER', 'ADMIN'].includes(r));
 
   return (
     <div className="app-shell">
@@ -449,7 +451,7 @@ export const App: React.FC = () => {
         </nav>
 
         <div className="nav-label" style={{ marginTop: 16 }}>
-          治理与配置
+          个人
         </div>
         <nav className="main-nav">
           <button
@@ -459,13 +461,15 @@ export const App: React.FC = () => {
             <span className="nav-icon">◎</span>
             <span>办事画像</span>
           </button>
-          <button
-            className={`nav-item ${view === 'admin' ? 'is-active' : ''}`}
-            onClick={() => setView('admin')}
-          >
-            <span className="nav-icon">⛨</span>
-            <span>知识管理端</span>
-          </button>
+          {canAccessAdmin && (
+            <button
+              className={`nav-item ${view === 'admin' ? 'is-active' : ''}`}
+              onClick={() => setView('admin')}
+            >
+              <span className="nav-icon">⛨</span>
+              <span>知识管理端</span>
+            </button>
+          )}
         </nav>
 
         <div className="sidebar-spacer" />
@@ -501,26 +505,14 @@ export const App: React.FC = () => {
             <strong>{VIEW_TITLES[view]}</strong>
           </div>
           <div className="top-actions">
-            {isDemoUser ? (
-              <>
-                <label className="role-switcher" title="发布会快速切换学生/研究生/录入员/核验员身份">
-                  <span>演示：</span>
-                  <select value={user.account} onChange={(e) => handleSwitchAccount(e.target.value)}>
-                    {demoAccounts.map((acc) => (
-                      <option key={acc.account} value={acc.account}>
-                        {acc.display_name}（{acc.role_label}）
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button className="primary-button" style={{ minHeight: 32 }} onClick={() => setShowAuthModal(true)}>
-                  登录 / 注册
-                </button>
-              </>
+            {isGuestUser ? (
+              <button className="primary-button" style={{ minHeight: 32 }} onClick={() => setShowAuthModal(true)}>
+                登录 / 注册
+              </button>
             ) : (
               <>
                 <button className="outline-button" onClick={() => setShowAuthModal(true)}>
-                  👤 {user.display_name}（切换）
+                  👤 {user.display_name}
                 </button>
                 <button className="quiet-button" onClick={handleLogoutToDemo}>
                   退出
@@ -1005,7 +997,7 @@ export const App: React.FC = () => {
           <AdminView
             user={user}
             departments={departments}
-            onSwitchAccount={handleSwitchAccount}
+            onOpenAuth={() => setShowAuthModal(true)}
             onToast={showToast}
             onDataChanged={() => refreshPolicies()}
           />
@@ -1394,15 +1386,17 @@ export const App: React.FC = () => {
               >
                 ◎ 办事画像
               </button>
-              <button
-                className="mobile-sheet-item"
-                onClick={() => {
-                  setView('admin');
-                  setShowMobileMore(false);
-                }}
-              >
-                ⛨ 知识管理端
-              </button>
+              {canAccessAdmin && (
+                <button
+                  className="mobile-sheet-item"
+                  onClick={() => {
+                    setView('admin');
+                    setShowMobileMore(false);
+                  }}
+                >
+                  ⛨ 知识管理端
+                </button>
+              )}
               <button
                 className="mobile-sheet-item"
                 onClick={() => {
@@ -1428,7 +1422,7 @@ export const App: React.FC = () => {
                   setShowMobileMore(false);
                 }}
               >
-                👤 {isDemoUser ? '登录 / 注册账号' : `账号：${user.display_name}`}
+                👤 {isGuestUser ? '登录 / 注册账号' : `账号：${user.display_name}`}
               </button>
             </div>
           </div>
@@ -1439,10 +1433,8 @@ export const App: React.FC = () => {
       <AuthModal
         open={showAuthModal}
         currentUser={user}
-        isDemoUser={isDemoUser}
-        demoAccounts={demoAccounts}
+        isGuestUser={isGuestUser}
         onAuthSuccess={handleAuthSuccess}
-        onSwitchDemo={handleSwitchAccount}
         onClose={() => setShowAuthModal(false)}
       />
 

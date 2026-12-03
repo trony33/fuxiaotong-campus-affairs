@@ -63,8 +63,9 @@ def client(db_session):
     app.dependency_overrides.clear()
 
 
-def auth_headers(client: TestClient, account: str = "student_lin") -> dict[str, str]:
-    resp = client.post("/api/v1/auth/demo-switch", json={"account": account})
+def auth_headers(client: TestClient, account: str = "student_lin", password: str = "fzu2026") -> dict[str, str]:
+    """统一走真实账号密码登录获取 Token，验证生产级认证链路。"""
+    resp = client.post("/api/v1/auth/login", json={"account": account, "password": password})
     assert resp.status_code == 200, resp.text
     token = resp.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

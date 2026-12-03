@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import hash_password
+from app.config import get_settings
 from app.models import (
     Department,
     Policy,
@@ -759,7 +760,9 @@ def _sync_v4_knowledge_base(db: Session, editor_id: int | None, verifier_id: int
 
 
 def seed_database(db: Session) -> None:
-    """若数据库为空则初始化角色与演示账号，并幂等同步最新 v4 领域知识库。"""
+    """若数据库为空则初始化角色与预置账号，并幂等同步最新 v4 领域知识库。"""
+    settings = get_settings()
+    admin_pw = settings.admin_initial_password.strip() or "fzu2026"
     existing_roles = db.execute(select(Role)).scalars().all()
     if not existing_roles:
         roles = {
@@ -771,12 +774,13 @@ def seed_database(db: Session) -> None:
         db.add_all(roles.values())
         db.flush()
 
-        demo_pw = hash_password("fzu2026")
-        u_undergrad = User(account="student_lin", display_name="林同学", password_hash=demo_pw)
-        u_grad = User(account="student_chen", display_name="陈同学（研一）", password_hash=demo_pw)
-        u_editor = User(account="editor_wang", display_name="王老师（政策录入员）", password_hash=demo_pw)
-        u_verifier = User(account="verifier_zhang", display_name="张老师（政策核验员）", password_hash=demo_pw)
-        u_admin = User(account="admin_fzu", display_name="福晓通管理员", password_hash=demo_pw)
+        student_pw = hash_password("fzu2026")
+        staff_pw = hash_password(admin_pw)
+        u_undergrad = User(account="student_lin", display_name="林同学", password_hash=student_pw)
+        u_grad = User(account="student_chen", display_name="陈同学（研一）", password_hash=student_pw)
+        u_editor = User(account="editor_wang", display_name="王老师（政策录入员）", password_hash=staff_pw)
+        u_verifier = User(account="verifier_zhang", display_name="张老师（政策核验员）", password_hash=staff_pw)
+        u_admin = User(account="admin_fzu", display_name="福晓通管理员", password_hash=staff_pw)
         db.add_all([u_undergrad, u_grad, u_editor, u_verifier, u_admin])
         db.flush()
 

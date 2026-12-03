@@ -1,27 +1,23 @@
 import React, { useState } from 'react';
 import { api } from '../api';
-import type { DemoAccount, UserSummary } from '../types';
+import type { UserSummary } from '../types';
 
 interface Props {
   open: boolean;
   currentUser: UserSummary;
-  isDemoUser: boolean;
-  demoAccounts: DemoAccount[];
+  isGuestUser: boolean;
   onAuthSuccess: (token: string, user: UserSummary, message: string) => Promise<void>;
-  onSwitchDemo: (account: string) => Promise<void>;
   onClose: () => void;
 }
 
 export const AuthModal: React.FC<Props> = ({
   open,
   currentUser,
-  isDemoUser,
-  demoAccounts,
+  isGuestUser,
   onAuthSuccess,
-  onSwitchDemo,
   onClose,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>('register');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -91,25 +87,16 @@ export const AuthModal: React.FC<Props> = ({
         <div className="card" style={{ padding: '10px 12px', marginBottom: 14, background: '#f7faf8' }}>
           <div style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span>
-              当前：<strong>{currentUser.display_name}</strong>（{currentUser.account}）
+              当前：<strong>{isGuestUser ? '访客试用' : currentUser.display_name}</strong>
+              {!isGuestUser && `（${currentUser.account}）`}
             </span>
-            <span className={`badge ${isDemoUser ? 'neutral' : 'pass'}`}>
-              {isDemoUser ? '体验身份' : '已登录'}
+            <span className={`badge ${isGuestUser ? 'neutral' : 'pass'}`}>
+              {isGuestUser ? '未登录' : '已登录'}
             </span>
           </div>
         </div>
 
         <div className="tab-group" style={{ marginBottom: 14 }}>
-          <button
-            type="button"
-            className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
-          >
-            注册账号
-          </button>
           <button
             type="button"
             className={`tab-btn ${mode === 'login' ? 'active' : ''}`}
@@ -119,6 +106,16 @@ export const AuthModal: React.FC<Props> = ({
             }}
           >
             账号登录
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('register');
+              setError('');
+            }}
+          >
+            新同学注册
           </button>
         </div>
 
@@ -242,26 +239,6 @@ export const AuthModal: React.FC<Props> = ({
             </button>
           </form>
         )}
-
-        <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #e7eee9' }}>
-          <div style={{ fontSize: 12, color: '#6f8077', marginBottom: 8 }}>体验身份切换：</div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {demoAccounts.map((acc) => (
-              <button
-                key={acc.account}
-                type="button"
-                className="quiet-button"
-                style={{ fontSize: 11.5, minHeight: 28, padding: '0 9px' }}
-                onClick={async () => {
-                  await onSwitchDemo(acc.account);
-                  onClose();
-                }}
-              >
-                {acc.display_name}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
