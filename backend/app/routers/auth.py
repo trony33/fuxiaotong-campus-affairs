@@ -6,14 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth import AuthContext, create_access_token, get_current_auth, verify_password
+from app.auth import AuthContext, create_access_token, get_current_auth, hash_password, verify_password
 from app.database import get_db
-from app.models import User, UserRole
+from app.models import Role, User, UserProfile, UserRole
 from app.schemas import (
     DemoAccountDTO,
     DemoSwitchRequest,
     LoginRequest,
     LoginResponse,
+    RegisterRequest,
     UserProfileDTO,
     UserSummaryDTO,
 )
@@ -101,6 +102,58 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> LoginResponse
     role_codes = {ur.role.role_code for ur in user.roles if ur.role}
     token = create_access_token(user.user_id, user.account, sorted(role_codes))
     return LoginResponse(access_token=token, user=serialize_user(user, role_codes))
+
+
+@router.post("/register", response_model=LoginResponse, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> LoginResponse:
+    """新同学自主注册个人账号，默认授予 STUDENT 角色并按 user_id 隔离个人数据。"""
+    clean_account = payload.account.strip()
+    existing = db.execute(select(User).where(User.account == clean_account)).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "ACCOUNT_ALREADY_EXISTS", "message": "该学号/账号已被注册，请直接登录或更换账号"},
+        )
+
+    student_role = db.execute(select(Role).where(Role.role_code == "STUDENT")).scalar_one_or_none()
+    if student_role is None:
+        student_role = Role(role_code="STUDENT", role_name="在校学生")
+        db.add(student_role)
+        db.flush()
+
+    user = User(
+        account=clean_account,
+        display_name=payload.display_name.strip(),
+        password_hash=hash_password(payload.password),
+        status="ACTIVE",
+    )
+    db.add(user)
+    db.flush()
+
+    profile = UserProfile(
+        user_id=user.user_id,
+        education_level=(payload.education_level or "").strip() or None,
+        grade=(payload.grade or "").strip() or None,
+        major=(payload.major or "").strip() or None,
+        campus=(payload.campus or "").strip() or None,
+        consent_version="v1.0",
+    )
+    db.add(profile)
+    db.add(UserRole(user_id=user.user_id, role_id=student_role.role_id))
+    db.commit()
+
+    loaded = (
+        db.execute(
+            select(User)
+            .options(joinedload(User.roles).joinedload(UserRole.role), joinedload(User.profile))
+            .where(User.user_id == user.user_id)
+        )
+        .unique()
+        .scalar_one()
+    )
+    role_codes = {ur.role.role_code for ur in loaded.roles if ur.role}
+    token = create_access_token(loaded.user_id, loaded.account, sorted(role_codes))
+    return LoginResponse(access_token=token, user=serialize_user(loaded, role_codes))
 
 
 @router.post("/demo-switch", response_model=LoginResponse)

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { api, getSavedToken, setSavedToken } from './api';
 import { AdminView } from './components/AdminView';
 import { AssistantView } from './components/AssistantView';
+import { AuthModal } from './components/AuthModal';
 import { CompareLabView } from './components/CompareLabView';
 import { InstallAppModal } from './components/InstallAppModal';
 import type {
@@ -83,9 +84,10 @@ export const App: React.FC = () => {
   const [feedbackReason, setFeedbackReason] = useState('NOT_SOLVED');
   const [feedbackDesc, setFeedbackDesc] = useState('');
 
-  // PWA 安装提示与移动端更多菜单
+  // PWA 安装提示、账号认证与移动端更多菜单
   const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
 
@@ -195,6 +197,23 @@ export const App: React.FC = () => {
     } catch (err: any) {
       showToast(err?.message || '身份切换失败');
     }
+  };
+
+  const handleAuthSuccess = async (token: string, authedUser: UserSummary, message: string) => {
+    setSavedToken(token);
+    setConversationId(null);
+    setMessages([]);
+    await syncUserWorkspace(authedUser);
+    showToast(message);
+  };
+
+  const handleLogoutToDemo = async () => {
+    const res = await api.demoSwitch('student_lin');
+    setSavedToken(res.access_token);
+    setConversationId(null);
+    setMessages([]);
+    await syncUserWorkspace(res.user);
+    showToast('已退出个人账号，返回默认演示体验');
   };
 
   const handleSendQuestion = async (question: string) => {
@@ -344,6 +363,8 @@ export const App: React.FC = () => {
     );
   }
 
+  const isDemoUser = demoAccounts.some((acc) => acc.account === user.account);
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -467,16 +488,32 @@ export const App: React.FC = () => {
             <strong>{VIEW_TITLES[view]}</strong>
           </div>
           <div className="top-actions">
-            <label className="role-switcher" title="发布会快速切换学生/研究生/录入员/核验员身份">
-              <span>演示身份：</span>
-              <select value={user.account} onChange={(e) => handleSwitchAccount(e.target.value)}>
-                {demoAccounts.map((acc) => (
-                  <option key={acc.account} value={acc.account}>
-                    {acc.display_name}（{acc.role_label}）
-                  </option>
-                ))}
-              </select>
-            </label>
+            {isDemoUser ? (
+              <>
+                <label className="role-switcher" title="发布会快速切换学生/研究生/录入员/核验员身份">
+                  <span>演示：</span>
+                  <select value={user.account} onChange={(e) => handleSwitchAccount(e.target.value)}>
+                    {demoAccounts.map((acc) => (
+                      <option key={acc.account} value={acc.account}>
+                        {acc.display_name}（{acc.role_label}）
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="primary-button" style={{ minHeight: 32 }} onClick={() => setShowAuthModal(true)}>
+                  登录 / 注册
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="outline-button" onClick={() => setShowAuthModal(true)}>
+                  👤 {user.display_name}（切换）
+                </button>
+                <button className="quiet-button" onClick={handleLogoutToDemo}>
+                  退出
+                </button>
+              </>
+            )}
             <button
               className="outline-button"
               onClick={() => setShowInstallModal(true)}
@@ -1362,10 +1399,30 @@ export const App: React.FC = () => {
               >
                 📱 安装到手机
               </button>
+              <button
+                className="mobile-sheet-item"
+                onClick={() => {
+                  setShowAuthModal(true);
+                  setShowMobileMore(false);
+                }}
+              >
+                👤 {isDemoUser ? '登录 / 注册账号' : `账号：${user.display_name}`}
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* 账号登录与注册弹窗 */}
+      <AuthModal
+        open={showAuthModal}
+        currentUser={user}
+        isDemoUser={isDemoUser}
+        demoAccounts={demoAccounts}
+        onAuthSuccess={handleAuthSuccess}
+        onSwitchDemo={handleSwitchAccount}
+        onClose={() => setShowAuthModal(false)}
+      />
 
       {/* 手机安装与扫码弹窗 */}
       <InstallAppModal

@@ -80,6 +80,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ account, password }),
     }),
+  register: (payload: {
+    account: string;
+    display_name: string;
+    password: string;
+    education_level?: string;
+    grade?: string;
+    major?: string;
+    campus?: string;
+  }) =>
+    request<{ access_token: string; user: UserSummary }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   me: () => request<UserSummary>('/auth/me'),
 
   getProfile: () => request<UserProfile>('/me/profile'),

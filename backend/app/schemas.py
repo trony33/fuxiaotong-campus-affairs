@@ -36,6 +36,16 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class RegisterRequest(BaseModel):
+    account: str = Field(min_length=3, max_length=64, pattern="^[A-Za-z0-9_.-]+$")
+    display_name: str = Field(min_length=1, max_length=40)
+    password: str = Field(min_length=6, max_length=128)
+    education_level: str | None = Field(default="本科", max_length=20)
+    grade: str | None = Field(default=None, max_length=20)
+    major: str | None = Field(default=None, max_length=120)
+    campus: str | None = Field(default="旗山校区", max_length=80)
+
+
 class DemoSwitchRequest(BaseModel):
     account: str = Field(min_length=1, max_length=128)
 

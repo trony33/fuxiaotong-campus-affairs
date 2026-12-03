@@ -347,3 +347,45 @@ def test_profile_policies_favorites_and_admin_feedback_audit_flow(client):
     tool_logs = client.get("/api/v1/admin/tool-logs", headers=h_verifier).json()
     assert any(t["tool_name"] == "FeedbackTool" for t in tool_logs)
 
+
+def test_student_self_registration_login_and_isolation(client):
+    # 1. 新同学注册专属账号
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "account": "102409999",
+            "display_name": "测试新同学",
+            "password": "mySecretPassword123",
+            "education_level": "本科",
+            "grade": "大二",
+            "major": "人工智能",
+            "campus": "旗山校区",
+        },
+    )
+    assert reg.status_code == 201
+    token = reg.json()["access_token"]
+    assert reg.json()["user"]["roles"] == ["STUDENT"]
+    assert reg.json()["user"]["profile"]["major"] == "人工智能"
+
+    # 2. 重复学号注册必须返回 409
+    dup = client.post(
+        "/api/v1/auth/register",
+        json={"account": "102409999", "display_name": "重名", "password": "anotherPassword"},
+    )
+    assert dup.status_code == 409
+    assert dup.json()["code"] == "ACCOUNT_ALREADY_EXISTS"
+
+    # 3. 使用刚才注册的密码登录
+    login = client.post("/api/v1/auth/login", json={"account": "102409999", "password": "mySecretPassword123"})
+    assert login.status_code == 200
+    h_new = {"Authorization": f"Bearer {token}"}
+
+    # 4. 新注册同学不能访问管理端，且仅能看到自己创建的清单
+    assert client.get("/api/v1/admin/stats", headers=h_new).status_code == 403
+    cl_new = client.post("/api/v1/checklists", json={"title": "我的专属清单", "items": ["成绩单"]}, headers=h_new)
+    assert cl_new.status_code == 201
+    h_lin = auth_headers(client, "student_lin")
+    lin_lists = client.get("/api/v1/checklists", headers=h_lin).json()
+    assert all(c["title"] != "我的专属清单" for c in lin_lists)
+
+
