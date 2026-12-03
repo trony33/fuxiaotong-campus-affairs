@@ -79,14 +79,20 @@ def _build_deterministic_answer(
                 else:
                     approval_rule = "研究生请假无论天数均须先取得指导教师（导师）签字同意，再按天数由学院/研究生院分级审批。"
             else:
-                if days is not None and days <= 3:
-                    approval_rule = f"本科生{ltype} {days} 天（3天及以内）：由所在学院辅导员审批。"
-                elif days is not None and days <= 7:
-                    approval_rule = f"本科生{ltype} {days} 天（超过3天至7天）：由辅导员签署意见后，报学院分管学生工作领导审批。"
-                elif days is not None:
-                    approval_rule = f"本科生{ltype} {days} 天（超过7天）：须报学院审批，并按规定向学生工作部（处）/教务处备案。"
+                if plan.leave_type == "事假":
+                    if days is not None and days <= 2:
+                        approval_rule = f"本科生事假 {days} 天（2天及以内）：由所在学院辅导员批准。"
+                    elif days is not None:
+                        approval_rule = f"本科生事假 {days} 天（超过2天）：由辅导员签署意见后，报学院分管学生工作领导批准。"
+                    else:
+                        approval_rule = "本科生事假 2 天及以内由辅导员批准，超过 2 天由辅导员签署意见、报分管院领导批准。"
                 else:
-                    approval_rule = "本科生请假实行分级审批：3天及以内由辅导员批准；超过3天至7天由辅导员签署意见后报分管院领导批准；超过7天须报学院审批并备案。"
+                    if days is not None and days <= 3:
+                        approval_rule = f"本科生{ltype} {days} 天（3天及以内）：由所在学院辅导员批准。"
+                    elif days is not None:
+                        approval_rule = f"本科生{ltype} {days} 天（超过3天）：由辅导员签署意见后，报学院分管学生工作领导批准。"
+                    else:
+                        approval_rule = "本科生请假实行分级审批：病假3天及以内/事假2天及以内由辅导员批准；病假超过3天/事假超过2天由辅导员签署意见后报分管院领导批准。"
 
             extra_proof = (
                 "因涉及病假，申请时必须附上校医院或二级甲等及以上医院出具的诊断证明。"

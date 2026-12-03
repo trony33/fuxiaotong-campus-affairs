@@ -389,3 +389,24 @@ def test_student_self_registration_login_and_isolation(client):
     assert all(c["title"] != "我的专属清单" for c in lin_lists)
 
 
+def test_feishu_v4_policies_and_official_urls(client):
+    h_lin = auth_headers(client, "student_lin")
+    cid = client.post("/api/v1/conversations", json={"title": "v4政策验证"}, headers=h_lin).json()["conversation_id"]
+
+    cases = [
+        ("本科生转专业有什么条件？", "PASS", "14307.htm"),
+        ("校园网连不上或无法弹出认证页怎么办？", "PASS", "1931.htm"),
+        ("四六级考试怎么报名？六级有什么分数要求？", "WARN", "2601.htm"),
+        ("毕业就业协议怎么网签和盖章？", "WARN", "7209.htm"),
+        ("本科生怎么申请休学和复学？", "PASS", "14309.htm"),
+    ]
+    for question, expected_gate, expected_url_part in cases:
+        res = client.post(f"/api/v1/conversations/{cid}/messages", json={"question": question}, headers=h_lin)
+        assert res.status_code == 200
+        ans = res.json()["assistant_message"]["structured"]
+        assert ans["gate_result"] == expected_gate, (question, ans)
+        assert len(ans["citations"]) >= 1
+        assert expected_url_part in ans["citations"][0]["official_url"]
+
+
+

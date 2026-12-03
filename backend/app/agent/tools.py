@@ -100,9 +100,13 @@ def _compute_keyword_score(policy: Policy, version: PolicyVersion, keywords: lis
             score += 1.5
 
     # 额外匹配原问句中的 2 字以上片段（处理用户直接输入特定政策词）
-    for key_term in ("请假", "销假", "病假", "事假", "国家奖学金", "励志奖学金", "助学金", "综合奖学金", "兼得", "缓考", "选课", "研究生", "本科"):
-        if key_term in raw_query and key_term in haystack:
-            score += 2.0
+    for key_term in (
+        "请假", "销假", "病假", "事假", "国家奖学金", "励志奖学金", "助学金", "综合奖学金", "兼得",
+        "缓考", "选课", "退补选", "转专业", "学分认定", "休学", "复学", "四六级", "四级", "六级",
+        "就业", "三方", "网签", "校园网", "wifi", "断网", "报修", "研究生", "本科",
+    ):
+        if key_term.lower() in raw_query.lower() and key_term.lower() in haystack:
+            score += 2.5
     return score
 
 
@@ -194,11 +198,8 @@ class ControlledToolRegistry:
             version = published_versions[0] if published_versions else policy.versions[0]
 
             score = _compute_keyword_score(policy, version, keywords, raw_query)
-            if matter_code is None and score < 2.0:
+            if score < 2.0:
                 continue
-            if matter_code is not None and score == 0.0:
-                # 同事务兜底低分，但仍纳入画像与状态检查
-                score = 0.5
 
             edu_audiences = [a.audience_value for a in policy.audiences if a.audience_type == "EDUCATION_LEVEL"]
             audience_ok = _matches_education_level(edu_audiences, education_level)
@@ -429,9 +430,13 @@ class ControlledToolRegistry:
                 matched.append(dept)
             elif matter_code == "SCHOLARSHIP" and "学生工作" in dept.name:
                 matched.append(dept)
-            elif matter_code == "ACADEMIC" and "教务" in dept.name:
+            elif matter_code == "ACADEMIC" and ("教务" in dept.name or "招生考试" in dept.name):
                 matched.append(dept)
             elif matter_code == "LEAVE" and ("教务" in dept.name or "研究生" in dept.name):
+                matched.append(dept)
+            elif matter_code == "CAREER" and ("就业" in dept.name or "学生工作" in dept.name):
+                matched.append(dept)
+            elif matter_code == "CAMPUS_LIFE" and "网信" in dept.name:
                 matched.append(dept)
         if not matched:
             matched = list(departments)

@@ -97,18 +97,32 @@ def plan_query(
             expanded_keywords.append("事假")
     elif re.search(r"(奖学金|助学金|励志|综测|资助|兼得|同时拿)", effective_q):
         matter_code = "SCHOLARSHIP"
-        if re.search(r"(兼得|同时|一起拿|互斥|励志|助学金|国家奖学金)", effective_q):
+        if re.search(r"(兼得|同时|一起拿|互斥|助学金|国家奖学金)", effective_q):
             expanded_keywords.extend(["国家奖学金", "国家励志奖学金", "国家助学金", "兼得"])
+        if re.search(r"(励志)", effective_q) and "国家奖学金" not in effective_q and "兼得" not in effective_q:
+            expanded_keywords.extend(["国家励志奖学金", "励志奖学金", "前40%", "6000元"])
         if re.search(r"(综合|优秀学生|综测|一等奖|二等奖|三等奖)", effective_q):
             expanded_keywords.extend(["优秀学生综合奖学金", "综测"])
         if not expanded_keywords:
             expanded_keywords.extend(["奖学金", "助学金"])
-    elif re.search(r"(缓考|补考|期末考试|选课|退选|补选|退补选|考试报名)", effective_q):
+    elif re.search(r"(缓考|补考|期末考试|选课|退选|补选|退补选|转专业|学分认定|休学|复学|四六级|四级|六级|cet)", effective_q, re.IGNORECASE):
         matter_code = "ACADEMIC"
         if re.search(r"(缓考|补考|期末考试)", effective_q):
             expanded_keywords.extend(["缓考", "期末考试"])
-        if re.search(r"(选课|退选|补选)", effective_q):
+        if re.search(r"(选课|退选|补选|退补选)", effective_q):
             expanded_keywords.extend(["选课", "退补选"])
+        if re.search(r"(转专业|学分认定|转院)", effective_q):
+            expanded_keywords.extend(["转专业", "学分认定"])
+        if re.search(r"(休学|复学|保留学籍)", effective_q):
+            expanded_keywords.extend(["休学", "复学"])
+        if re.search(r"(四六级|四级|六级|cet)", effective_q, re.IGNORECASE):
+            expanded_keywords.extend(["四六级", "英语四级", "英语六级", "CET"])
+    elif re.search(r"(就业|三方|就业协议|网签|盖章|推荐表|毕业生)", effective_q):
+        matter_code = "CAREER"
+        expanded_keywords.extend(["就业", "就业协议", "三方协议", "盖章", "网签"])
+    elif re.search(r"(校园网|wifi|fzu|断网|报修|路由器|网信办|认证登录|上网)", effective_q, re.IGNORECASE):
+        matter_code = "CAMPUS_LIFE"
+        expanded_keywords.extend(["校园网", "FZU", "认证", "报修", "自助服务"])
 
     # 2. 意图分类
     if asks_contact and matter_code is None:

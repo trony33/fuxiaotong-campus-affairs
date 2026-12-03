@@ -465,7 +465,9 @@ export const AdminView: React.FC<Props> = ({
                       const map: Record<string, string> = {
                         LEAVE: '请假与销假',
                         SCHOLARSHIP: '奖助学金',
-                        ACADEMIC: '考试与选课',
+                        ACADEMIC: '学籍与教务',
+                        CAREER: '就业与离校',
+                        CAMPUS_LIFE: '校园生活',
                         OTHER: '其他事务',
                       };
                       setDraft({ ...draft, matter_code: e.target.value, matter_name: map[e.target.value] });
@@ -473,7 +475,9 @@ export const AdminView: React.FC<Props> = ({
                   >
                     <option value="LEAVE">请假与销假</option>
                     <option value="SCHOLARSHIP">奖助学金</option>
-                    <option value="ACADEMIC">考试与选课</option>
+                    <option value="ACADEMIC">学籍与教务</option>
+                    <option value="CAREER">就业与离校</option>
+                    <option value="CAMPUS_LIFE">校园生活</option>
                   </select>
                 </label>
                 <label className="form-field">

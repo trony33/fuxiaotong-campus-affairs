@@ -580,7 +580,9 @@ export const App: React.FC = () => {
                   ['all', '全部事务'],
                   ['LEAVE', '请假与销假'],
                   ['SCHOLARSHIP', '奖助学金'],
-                  ['ACADEMIC', '考试与选课'],
+                  ['ACADEMIC', '学籍与教务'],
+                  ['CAREER', '就业与离校'],
+                  ['CAMPUS_LIFE', '校园生活'],
                 ].map(([code, label]) => (
                   <button
                     key={code}
@@ -1030,6 +1032,9 @@ export const App: React.FC = () => {
               <br />
               <strong>核验日期：</strong>
               {selectedCitation.last_verified_at || '待确认'}
+              <br />
+              <strong>官方地址：</strong>
+              <span style={{ wordBreak: 'break-all', fontSize: 12, color: '#475b51' }}>{selectedCitation.official_url}</span>
             </p>
             <div className="card" style={{ background: '#f7faf8' }}>
               <div className="answer-block-title">政策原文摘录</div>
@@ -1039,6 +1044,14 @@ export const App: React.FC = () => {
               <button className="quiet-button" onClick={() => setSelectedCitation(null)}>
                 关闭
               </button>
+              {(() => {
+                const dept = departments.find((d) => d.name === selectedCitation.publisher);
+                return dept && dept.official_url !== selectedCitation.official_url ? (
+                  <a className="outline-button" href={dept.official_url} target="_blank" rel="noreferrer">
+                    部门官网 ↗
+                  </a>
+                ) : null;
+              })()}
               <a
                 className="primary-button"
                 href={selectedCitation.official_url}
@@ -1165,6 +1178,15 @@ export const App: React.FC = () => {
                   </div>
                 </div>
               ))}
+              <div className="card" style={{ padding: 13, background: '#f7faf8' }}>
+                <strong>常用在线办事系统</strong>
+                <div style={{ fontSize: 12.5, marginTop: 6, color: '#3c4f47', lineHeight: 1.8 }}>
+                  • 福州大学信息公开网：<a href="https://xwgk.fzu.edu.cn/" target="_blank" rel="noreferrer">https://xwgk.fzu.edu.cn/</a>
+                  <br />• 全国四六级考试报名系统：<a href="https://cet-bm.neea.edu.cn" target="_blank" rel="noreferrer">https://cet-bm.neea.edu.cn</a>
+                  <br />• 全国高校毕业生网签系统：<a href="https://wq.ncss.cn" target="_blank" rel="noreferrer">https://wq.ncss.cn</a>
+                  <br />• 校园网自助服务平台（校内网访问）：<a href="http://self.fzu.edu.cn:8080/selfservice" target="_blank" rel="noreferrer">http://self.fzu.edu.cn:8080/selfservice</a>
+                </div>
+              </div>
             </div>
           </div>
         </div>

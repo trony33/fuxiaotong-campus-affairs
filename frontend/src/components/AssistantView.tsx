@@ -368,30 +368,37 @@ export const AssistantView: React.FC<Props> = ({
               <button
                 className="quiet-button"
                 style={{ justifyContent: 'flex-start' }}
+                onClick={() => onSend('本科生转专业有什么条件，怎么办理学分认定？')}
+              >
+                转专业条件与学分认定
+              </button>
+              <button
+                className="quiet-button"
+                style={{ justifyContent: 'flex-start' }}
+                onClick={() => onSend('四六级考试怎么报名？六级有什么分数要求？')}
+              >
+                四六级报名与报考要求
+              </button>
+              <button
+                className="quiet-button"
+                style={{ justifyContent: 'flex-start' }}
+                onClick={() => onSend('校园网连不上或无法弹出认证页怎么办？')}
+              >
+                校园网认证与故障报修
+              </button>
+              <button
+                className="quiet-button"
+                style={{ justifyContent: 'flex-start' }}
+                onClick={() => onSend('毕业就业协议（三方协议）怎么网签和盖章？')}
+              >
+                就业协议网签与盖章
+              </button>
+              <button
+                className="quiet-button"
+                style={{ justifyContent: 'flex-start' }}
                 onClick={() => onSend('今年优秀学生综合奖学金什么时候截止？')}
               >
                 综合奖学金截止时间
-              </button>
-              <button
-                className="quiet-button"
-                style={{ justifyContent: 'flex-start' }}
-                onClick={() => onSend('研究生请假5天需要走什么流程？')}
-              >
-                研究生请假流程
-              </button>
-              <button
-                className="quiet-button"
-                style={{ justifyContent: 'flex-start' }}
-                onClick={() => onSend('选课退补选什么时候截止？')}
-              >
-                选课与退补选通知
-              </button>
-              <button
-                className="quiet-button"
-                style={{ justifyContent: 'flex-start' }}
-                onClick={() => onSend('教务处和学工处的联系电话和办公地点在哪？')}
-              >
-                查询学校部门联系方式
               </button>
             </div>
           </div>

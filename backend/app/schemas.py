@@ -336,7 +336,7 @@ class FeedbackDTO(BaseModel):
 
 class AdminPolicyDraftCreate(BaseModel):
     policy_id: int | None = None  # 若提供，则为已有政策创建新版本草稿，不覆盖历史版本
-    matter_code: str = Field(pattern="^(LEAVE|SCHOLARSHIP|ACADEMIC|OTHER)$")
+    matter_code: str = Field(pattern="^(LEAVE|SCHOLARSHIP|ACADEMIC|CAREER|CAMPUS_LIFE|OTHER)$")
     matter_name: str = Field(min_length=1, max_length=60)
     title: str = Field(min_length=2, max_length=240)
     summary: str = Field(min_length=2, max_length=600)
