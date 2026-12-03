@@ -49,11 +49,8 @@ export const CompareLabView: React.FC<Props> = ({ onToast }) => {
     <div className="page-wrap">
       <div className="page-header">
         <div>
-          <div className="eyebrow">DOMAIN AGENT BENCHMARK · 杀手级演示</div>
-          <h1>领域定制前后效果对比实验室</h1>
-          <p>
-            同一校园办事问题，同屏对比“未做领域定制的通用模型裸答”与“福晓通单事务领域 Agent（画像过滤 + 受控工具 + 证据门禁）”的表现差异。
-          </p>
+          <h1>效果对比</h1>
+          <p>对比通用模型直接回答与福晓通基于核验政策库的回答差异。</p>
         </div>
       </div>
 

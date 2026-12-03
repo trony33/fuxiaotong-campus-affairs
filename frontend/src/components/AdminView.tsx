@@ -162,10 +162,9 @@ export const AdminView: React.FC<Props> = ({
     <div className="page-wrap">
       <div className="page-header">
         <div>
-          <div className="eyebrow">KNOWLEDGE OPERATIONS · 双人核验与可审计治理</div>
-          <h1>政策知识管理台</h1>
+          <h1>政策知识管理</h1>
           <p>
-            当前身份：<strong>{user.display_name}</strong>（角色：{user.roles.join(' / ')}）。系统强制执行“录入员 ≠ 核验员”分离校验。
+            当前身份：<strong>{user.display_name}</strong>（角色：{user.roles.join(' / ')}），录入与核验分人审核。
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

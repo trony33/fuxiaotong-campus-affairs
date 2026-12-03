@@ -25,11 +25,9 @@ export const AuthModal: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // 登录表单
   const [loginAccount, setLoginAccount] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // 注册表单
   const [regAccount, setRegAccount] = useState('');
   const [regName, setRegName] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -46,10 +44,10 @@ export const AuthModal: React.FC<Props> = ({
     setSubmitting(true);
     try {
       const res = await api.login(loginAccount.trim(), loginPassword);
-      await onAuthSuccess(res.access_token, res.user, `欢迎回来，${res.user.display_name}！`);
+      await onAuthSuccess(res.access_token, res.user, `已登录：${res.user.display_name}`);
       onClose();
     } catch (err: any) {
-      setError(err?.message || '登录失败，请检查账号和密码');
+      setError(err?.message || '账号或密码不正确');
     } finally {
       setSubmitting(false);
     }
@@ -69,14 +67,10 @@ export const AuthModal: React.FC<Props> = ({
         major: regMajor.trim() || undefined,
         campus: regCampus,
       });
-      await onAuthSuccess(
-        res.access_token,
-        res.user,
-        `账号 ${res.user.account} 注册成功，已进入你的专属办事空间！`
-      );
+      await onAuthSuccess(res.access_token, res.user, `注册成功，欢迎你 ${res.user.display_name}`);
       onClose();
     } catch (err: any) {
-      setError(err?.message || '注册失败，请检查填写内容');
+      setError(err?.message || '注册失败，请检查填写信息');
     } finally {
       setSubmitting(false);
     }
@@ -84,11 +78,10 @@ export const AuthModal: React.FC<Props> = ({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <div className="eyebrow">PERSONAL ACCOUNT · 数据按账号严格隔离</div>
-            <h2 style={{ margin: 0 }}>账号登录与注册</h2>
+            <h2 style={{ margin: 0 }}>登录与注册</h2>
           </div>
           <button className="quiet-button" onClick={onClose}>
             ✕
@@ -98,10 +91,10 @@ export const AuthModal: React.FC<Props> = ({
         <div className="card" style={{ padding: '10px 12px', marginBottom: 14, background: '#f7faf8' }}>
           <div style={{ fontSize: 12.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span>
-              当前身份：<strong>{currentUser.display_name}</strong>（{currentUser.account}）
+              当前：<strong>{currentUser.display_name}</strong>（{currentUser.account}）
             </span>
-            <span className={`badge ${isDemoUser ? 'warn' : 'pass'}`}>
-              {isDemoUser ? '公共演示账号' : '个人专属账号'}
+            <span className={`badge ${isDemoUser ? 'neutral' : 'pass'}`}>
+              {isDemoUser ? '体验身份' : '已登录'}
             </span>
           </div>
         </div>
@@ -115,7 +108,7 @@ export const AuthModal: React.FC<Props> = ({
               setError('');
             }}
           >
-            新同学注册
+            注册账号
           </button>
           <button
             type="button"
@@ -125,7 +118,7 @@ export const AuthModal: React.FC<Props> = ({
               setError('');
             }}
           >
-            已有账号登录
+            账号登录
           </button>
         </div>
 
@@ -138,11 +131,11 @@ export const AuthModal: React.FC<Props> = ({
         {mode === 'login' ? (
           <form className="form-grid" onSubmit={handleLogin}>
             <label className="form-field">
-              学号 / 登录账号
+              学号 / 账号
               <input
                 className="input-box"
                 required
-                placeholder="例如：102401416 或你的用户名"
+                placeholder="请输入学号或账号"
                 value={loginAccount}
                 onChange={(e) => setLoginAccount(e.target.value)}
               />
@@ -153,27 +146,27 @@ export const AuthModal: React.FC<Props> = ({
                 className="input-box"
                 type="password"
                 required
-                placeholder="请输入登录密码"
+                placeholder="请输入密码"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
               />
             </label>
             <button className="primary-button" type="submit" disabled={submitting}>
-              {submitting ? '正在登录…' : '立即登录'}
+              {submitting ? '登录中…' : '登录'}
             </button>
           </form>
         ) : (
           <form className="form-grid" onSubmit={handleRegister}>
             <div className="form-row-2">
               <label className="form-field">
-                学号 / 登录账号 *
+                学号 / 账号 *
                 <input
                   className="input-box"
                   required
                   minLength={3}
                   pattern="[A-Za-z0-9_.\-]+"
-                  title="仅支持字母、数字、下划线、点或短横线，至少3位"
-                  placeholder="如：102401416"
+                  title="支持字母、数字、下划线或短横线，至少3位"
+                  placeholder="例如：102401416"
                   value={regAccount}
                   onChange={(e) => setRegAccount(e.target.value)}
                 />
@@ -183,27 +176,27 @@ export const AuthModal: React.FC<Props> = ({
                 <input
                   className="input-box"
                   required
-                  placeholder="如：张同学"
+                  placeholder="例如：张同学"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                 />
               </label>
             </div>
             <label className="form-field">
-              设置密码（至少 6 位，采用加盐哈希存储）*
+              密码 *
               <input
                 className="input-box"
                 type="password"
                 required
                 minLength={6}
-                placeholder="至少 6 位密码"
+                placeholder="至少 6 位"
                 value={regPassword}
                 onChange={(e) => setRegPassword(e.target.value)}
               />
             </label>
             <div className="form-row-2">
               <label className="form-field">
-                学历阶段（用于政策筛选）
+                学历
                 <select className="select-box" value={regLevel} onChange={(e) => setRegLevel(e.target.value)}>
                   <option value="本科">本科</option>
                   <option value="专科">专科</option>
@@ -229,7 +222,7 @@ export const AuthModal: React.FC<Props> = ({
                 专业（选填）
                 <input
                   className="input-box"
-                  placeholder="如：软件工程"
+                  placeholder="例如：软件工程"
                   value={regMajor}
                   onChange={(e) => setRegMajor(e.target.value)}
                 />
@@ -245,15 +238,13 @@ export const AuthModal: React.FC<Props> = ({
               </label>
             </div>
             <button className="primary-button" type="submit" disabled={submitting}>
-              {submitting ? '正在创建专属空间…' : '创建个人账号并登录'}
+              {submitting ? '注册中…' : '注册并登录'}
             </button>
           </form>
         )}
 
         <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #e7eee9' }}>
-          <div style={{ fontSize: 11.5, color: '#6f8077', marginBottom: 8 }}>
-            发布会/体验快捷通道（切换内置演示角色，默认密码 <code>fzu2026</code>）：
-          </div>
+          <div style={{ fontSize: 12, color: '#6f8077', marginBottom: 8 }}>体验身份切换：</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {demoAccounts.map((acc) => (
               <button

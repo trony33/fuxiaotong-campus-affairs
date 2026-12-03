@@ -268,7 +268,7 @@ export const App: React.FC = () => {
         });
         setChecklists(await api.listChecklists());
         setView('checklist');
-        showToast('材料清单已保存到服务器，可随时勾选或导出');
+        showToast('已生成材料清单');
       } catch (err: any) {
         showToast(err?.message || '创建材料清单失败');
       }
@@ -312,7 +312,7 @@ export const App: React.FC = () => {
       setReminders(await api.listReminders());
       setReminderModal({ open: false, title: '核对校园事务官方截止通知' });
       setView('reminders');
-      showToast('站内提醒已创建（已启用幂等防重保护）');
+      showToast('提醒已添加');
     } catch (err: any) {
       showToast(err?.message || '创建提醒失败');
     }
@@ -379,11 +379,11 @@ export const App: React.FC = () => {
           <span className="brand-mark">校</span>
           <span>
             <strong>福晓通</strong>
-            <small>福州大学校园事务助手 · Beta</small>
+            <small>校园事务办事助手</small>
           </span>
         </a>
 
-        <div className="nav-label">办事工作区</div>
+        <div className="nav-label">办事</div>
         <nav className="main-nav">
           <button
             className={`nav-item ${view === 'assistant' ? 'is-active' : ''}`}
@@ -460,8 +460,8 @@ export const App: React.FC = () => {
         <div className="sidebar-note">
           <span className="live-dot" />
           <div>
-            <strong>{health?.llm_mode === 'openai-compatible-llm' ? '大模型+证据门禁' : '领域规则RAG在线'}</strong>
-            <small>{health?.llm_model || 'fuxiaotong-rule-rag-v1'}</small>
+            <strong>知识库在线</strong>
+            <small>政策结论附官方来源</small>
           </div>
         </div>
 
@@ -517,16 +517,13 @@ export const App: React.FC = () => {
             <button
               className="outline-button"
               onClick={() => setShowInstallModal(true)}
-              title="扫码或安装到手机桌面（支持 iPhone 和 Android）"
+              title="手机扫码或添加到桌面"
             >
               📱 手机版
             </button>
             <button className="quiet-button" onClick={() => setShowContactsModal(true)}>
               ☎ 部门
             </button>
-            <span className="status-chip">
-              <span className="live-dot" /> API 已联调
-            </span>
           </div>
         </header>
 
@@ -549,9 +546,8 @@ export const App: React.FC = () => {
           <div className="page-wrap">
             <div className="page-header">
               <div>
-                <div className="eyebrow">POLICY DIRECTORY</div>
                 <h1>办事指南</h1>
-                <p>查看知识库已收录政策的结构化条件、流程、材料与核验状态。</p>
+                <p>按事务分类查找校园政策、办理流程与所需材料。</p>
               </div>
               <input
                 className="input-box"
@@ -659,9 +655,8 @@ export const App: React.FC = () => {
           <div className="page-wrap">
             <div className="page-header">
               <div>
-                <div className="eyebrow">YOUR CHECKLISTS</div>
                 <h1>材料清单</h1>
-                <p>从智能问答或政策详情一键生成，服务端实时保存勾选进度，并支持导出 Markdown 核对单。</p>
+                <p>勾选记录准备进度，支持导出核对单。</p>
               </div>
               <button className="outline-button" onClick={() => setView('policies')}>
                 从办事指南新建清单
@@ -742,9 +737,8 @@ export const App: React.FC = () => {
           <div className="page-wrap">
             <div className="page-header">
               <div>
-                <div className="eyebrow">DEADLINE TRACKER</div>
                 <h1>提醒中心</h1>
-                <p>记录个人需要跟进的节点与截止日期核对计划（仅作个人站内提醒，不替代官方通知）。</p>
+                <p>记录个人需要跟进的截止日期和待办节点。</p>
               </div>
               <button
                 className="primary-button"
@@ -804,9 +798,8 @@ export const App: React.FC = () => {
           <div className="page-wrap">
             <div className="page-header">
               <div>
-                <div className="eyebrow">HISTORY & FAVORITES</div>
                 <h1>历史与收藏</h1>
-                <p>点击任意历史会话即可恢复完整多轮对话及来源引用继续提问。</p>
+                <p>查看过往咨询记录和收藏的政策。</p>
               </div>
             </div>
             <div className="toolbar">
@@ -902,9 +895,8 @@ export const App: React.FC = () => {
           <div className="page-wrap">
             <div className="page-header">
               <div>
-                <div className="eyebrow">PERSONALIZATION · 最小收集原则</div>
                 <h1>办事画像</h1>
-                <p>仅用于匹配政策适用对象（例如切换“本科”与“硕士研究生”后，请假与奖学金回答会即时适配对应规定）。</p>
+                <p>用于匹配适用你的政策范围，可随时修改或清除。</p>
               </div>
             </div>
             <form
@@ -1011,7 +1003,6 @@ export const App: React.FC = () => {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <div className="eyebrow">EVIDENCE CITATION · 不可变版本溯源</div>
                 <h2 style={{ margin: 0 }}>{selectedCitation.policy_name}</h2>
               </div>
               <button className="quiet-button" onClick={() => setSelectedCitation(null)}>
@@ -1019,17 +1010,16 @@ export const App: React.FC = () => {
               </button>
             </div>
             <p>
-              <strong>版本号：</strong>v{selectedCitation.version_no}（Version ID #{selectedCitation.policy_version_id}）
+              <strong>版本：</strong>v{selectedCitation.version_no}
               <br />
               <strong>发布部门：</strong>
               {selectedCitation.publisher}
               <br />
               <strong>核验日期：</strong>
-              {selectedCitation.last_verified_at || '待确认'} · <strong>时效：</strong>
-              {selectedCitation.expiry_status}
+              {selectedCitation.last_verified_at || '待确认'}
             </p>
             <div className="card" style={{ background: '#f7faf8' }}>
-              <div className="answer-block-title">核验原文片段</div>
+              <div className="answer-block-title">政策原文摘录</div>
               <p style={{ margin: 0 }}>{selectedCitation.excerpt}</p>
             </div>
             <div className="modal-foot">
@@ -1042,7 +1032,7 @@ export const App: React.FC = () => {
                 target="_blank"
                 rel="noreferrer"
               >
-                打开学校官方链接 ↗
+                打开官方原文 ↗
               </a>
             </div>
           </div>
@@ -1138,8 +1128,7 @@ export const App: React.FC = () => {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <div className="eyebrow">VERIFIED DEPARTMENTS</div>
-                <h2 style={{ margin: 0 }}>已核验学校职能部门联系渠道</h2>
+                <h2 style={{ margin: 0 }}>学校职能部门联系方式</h2>
               </div>
               <button className="quiet-button" onClick={() => setShowContactsModal(false)}>
                 ✕
@@ -1174,8 +1163,7 @@ export const App: React.FC = () => {
           <div className="modal-card" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <div className="eyebrow">CONFIRMED REMINDER</div>
-                <h2 style={{ margin: 0 }}>确认创建个人站内提醒</h2>
+                <h2 style={{ margin: 0 }}>添加提醒</h2>
               </div>
               <button className="quiet-button" onClick={() => setReminderModal({ open: false, title: '' })}>
                 ✕
@@ -1237,8 +1225,7 @@ export const App: React.FC = () => {
           <div className="modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <div className="eyebrow">USER FEEDBACK</div>
-                <h2 style={{ margin: 0 }}>提交问题或政策勘误反馈</h2>
+                <h2 style={{ margin: 0 }}>问题反馈</h2>
               </div>
               <button className="quiet-button" onClick={() => setFeedbackModal({ open: false })}>
                 ✕
