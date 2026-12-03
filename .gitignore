@@ -1,8 +1,17 @@
 __pycache__/
 *.pyc
 .env
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
 .DS_Store
 node_modules/
+frontend/dist/
+backend/data/*.db
+backend/data/*.db-journal
+backend/data/*.db-wal
+backend/data/*.db-shm
 pdf/
 # Superseded 18/12-page PDF build evidence; final 8-page evidence uses the
 # final-* names and remains tracked.

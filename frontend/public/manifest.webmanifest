@@ -1,0 +1,26 @@
+{
+  "name": "福晓通 · 福州大学校园事务助手",
+  "short_name": "福晓通",
+  "description": "面向福州大学学生的校园事务智能办事助手：查政策、理流程、备材料、证据溯源。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f8f6",
+  "theme_color": "#126b52",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
