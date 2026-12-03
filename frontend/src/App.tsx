@@ -225,7 +225,20 @@ export const App: React.FC = () => {
         cid = created.conversation_id;
         setConversationId(cid);
       }
-      const res = await api.sendMessage(cid, question);
+      let res;
+      try {
+        res = await api.sendMessage(cid, question);
+      } catch (err: any) {
+        // 若云端免费容器重启/重部署导致旧会话 ID 失效，自动新建会话并无感重发
+        if (err?.code === 'CONVERSATION_NOT_FOUND' || err?.status === 404) {
+          const recreated = await api.createConversation(question.slice(0, 36));
+          cid = recreated.conversation_id;
+          setConversationId(cid);
+          res = await api.sendMessage(cid, question);
+        } else {
+          throw err;
+        }
+      }
       setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
       const convs = await api.listConversations();
       setConversations(convs);

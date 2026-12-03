@@ -20,10 +20,29 @@ from app.models import (
 )
 
 
+def _migrate_known_official_urls(db: Session) -> None:
+    """幂等修正历史失效的部门/政策官方链接（例如学工部旧域名 xsc -> stuic）。"""
+    changed = False
+    for dept in db.execute(select(Department).where(Department.official_url == "https://xsc.fzu.edu.cn/")).scalars().all():
+        dept.official_url = "https://stuic.fzu.edu.cn/"
+        changed = True
+    for pv in db.execute(select(PolicyVersion).where(PolicyVersion.official_url == "https://xsc.fzu.edu.cn/")).scalars().all():
+        pv.official_url = "https://stuic.fzu.edu.cn/"
+        changed = True
+    for pv in db.execute(
+        select(PolicyVersion).where(PolicyVersion.official_url == "https://jwch.fzu.edu.cn/info/1201/14309.htm")
+    ).scalars().all():
+        pv.official_url = "https://jwch.fzu.edu.cn/"
+        changed = True
+    if changed:
+        db.commit()
+
+
 def seed_database(db: Session) -> None:
     """若数据库为空则写入初始种子数据（幂等可重入）。"""
     existing_roles = db.execute(select(Role)).scalars().all()
     if existing_roles:
+        _migrate_known_official_urls(db)
         return
 
     # 1. RBAC 角色
@@ -118,7 +137,7 @@ def seed_database(db: Session) -> None:
         name="福州大学学生工作部（处）",
         phone="0591-22866660",
         office_location="旗山校区学生活动中心（素拓中心）一楼办事大厅",
-        official_url="https://xsc.fzu.edu.cn/",
+        official_url="https://stuic.fzu.edu.cn/",
         service_hours="工作日 08:20-11:40, 14:00-17:20",
         verified_at=date(2026, 10, 17),
         status="VERIFIED",
@@ -182,7 +201,7 @@ def seed_database(db: Session) -> None:
             location_text="所在学院学生工作办公室（辅导员处）及学院教务办",
             deadline_text="须在离校或停课前办理；突发急病可先向辅导员报备，并于返校后3个工作日内补办手续并销假。",
             has_dynamic_deadline=False,
-            official_url="https://jwch.fzu.edu.cn/info/1201/14309.htm",
+            official_url="https://jwch.fzu.edu.cn/",
             source_excerpt=(
                 "《福州大学学生管理规定》：学生因病、因事请假须办理书面手续。病假须附校医院或二级甲等以上医院证明；"
                 "3天及以内由辅导员批准，超过3天报分管院领导批准；审批后须告知任课教师，期满后及时办理销假。"
@@ -239,7 +258,7 @@ def seed_database(db: Session) -> None:
             location_text="所在学院学生工作办公室 → 旗山校区学生资助管理中心（学生活动中心一楼）",
             deadline_text="【动态日期未锁定】具体申报起止与学院材料截止日期以学生工作部（处）及所在学院当年正式评审通知为准，系统不根据往年时间推测。",
             has_dynamic_deadline=True,
-            official_url="https://xsc.fzu.edu.cn/",
+            official_url="https://stuic.fzu.edu.cn/",
             source_excerpt=(
                 "依据国家及福州大学本科生资助管理细则：同一学年内，国家奖学金与国家励志奖学金不可兼得；"
                 "符合家庭经济困难认定条件者，国家奖学金或国家励志奖学金均可与国家助学金同时获得。"
@@ -291,7 +310,7 @@ def seed_database(db: Session) -> None:
             location_text="所在学院学工办及学工系统线上办理",
             deadline_text="【动态日期未锁定】本年度优秀学生综合奖学金具体评定及截止时间须以学工部（处）和所在学院最新通知为准。",
             has_dynamic_deadline=True,
-            official_url="https://xsc.fzu.edu.cn/",
+            official_url="https://stuic.fzu.edu.cn/",
             source_excerpt=(
                 "《福州大学优秀学生综合奖学金评定办法》：参评学生须无不及格必修课程且无纪律处分，"
                 "按学业成绩与综合素质测评综合排名评定等级，具体评定日程以当年通知为准。"
