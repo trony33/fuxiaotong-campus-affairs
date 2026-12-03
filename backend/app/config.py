@@ -21,6 +21,7 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_ROOT / 'data' / 'fuxiaotong.db').as_posix()}"
     auth_secret_key: str = "dev-fuxiaotong-local-secret-key"
+    admin_account: str = "fuxiaotong"
     admin_initial_password: str = "fzu2026"
     token_ttl_hours: int = 72
 

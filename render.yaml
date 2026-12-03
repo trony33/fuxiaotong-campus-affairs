@@ -10,6 +10,8 @@ services:
     envVars:
       - key: AUTH_SECRET_KEY
         generateValue: true
+      - key: ADMIN_ACCOUNT
+        value: fuxiaotong
       - key: ADMIN_INITIAL_PASSWORD
         sync: false
       - key: DATABASE_URL

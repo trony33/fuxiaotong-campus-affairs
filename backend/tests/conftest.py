@@ -22,9 +22,10 @@ from app.seed import seed_database  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def isolate_llm_for_unit_tests(monkeypatch):
-    """默认隔离单元测试与外部真实 LLM API，保证测试离线确定、零额度消耗。"""
-    offline_settings = Settings(llm_api_key="")
+    """默认隔离单元测试与本地 .env 配置，保证测试离线确定、密码基线一致。"""
+    offline_settings = Settings(llm_api_key="", admin_account="fuxiaotong", admin_initial_password="fzu2026")
     monkeypatch.setattr("app.agent.llm_adapter.get_settings", lambda: offline_settings)
+    monkeypatch.setattr("app.seed.get_settings", lambda: offline_settings)
 
 
 @pytest.fixture()

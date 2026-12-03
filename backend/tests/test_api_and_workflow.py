@@ -183,7 +183,7 @@ def test_admin_rbac_dual_verification_and_immutable_citation_invariant(client):
     assert self_verify.status_code == 403
 
     # 4. 即使使用同时拥有 EDITOR+VERIFIER 角色的管理员新建草稿，也不能核验自己新建的草稿（双人核验硬约束）
-    h_admin = auth_headers(client, "admin_fzu")
+    h_admin = auth_headers(client, "fuxiaotong")
     depts = client.get("/api/v1/departments", headers=h_admin).json()
     created_draft = client.post(
         "/api/v1/admin/policies/drafts",
@@ -393,11 +393,11 @@ def test_demo_switch_blocks_privileged_admin_accounts(client):
     """生产安全红线：任何人禁止通过 demo-switch 免密切换管理员/录入员/核验员。"""
     demo_list = client.get("/api/v1/auth/demo-accounts").json()
     demo_names = {item["account"] for item in demo_list}
-    assert "admin_fzu" not in demo_names
+    assert "fuxiaotong" not in demo_names
     assert "editor_wang" not in demo_names
     assert "verifier_zhang" not in demo_names
 
-    for privileged in ("admin_fzu", "editor_wang", "verifier_zhang"):
+    for privileged in ("fuxiaotong", "admin_fzu", "editor_wang", "verifier_zhang"):
         resp = client.post("/api/v1/auth/demo-switch", json={"account": privileged})
         assert resp.status_code == 403
         assert resp.json()["code"] == "FORBIDDEN_PRIVILEGED_SWITCH"

@@ -759,9 +759,32 @@ def _sync_v4_knowledge_base(db: Session, editor_id: int | None, verifier_id: int
     db.commit()
 
 
+def _sync_staff_accounts(db: Session, admin_account: str, admin_pw: str) -> None:
+    """幂等确保管理员账号与环境变量配置一致，避免旧库账号名或密码未同步。"""
+    target_account = admin_account.strip() or "fuxiaotong"
+    admin_user = db.execute(select(User).where(User.account == target_account)).scalar_one_or_none()
+    legacy_admin = (
+        db.execute(select(User).where(User.account == "admin_fzu")).scalar_one_or_none()
+        if target_account != "admin_fzu"
+        else None
+    )
+    if admin_user is None and legacy_admin is not None:
+        legacy_admin.account = target_account
+        admin_user = legacy_admin
+    if admin_user is not None:
+        admin_user.password_hash = hash_password(admin_pw)
+
+    for staff_acc in ("editor_wang", "verifier_zhang"):
+        staff = db.execute(select(User).where(User.account == staff_acc)).scalar_one_or_none()
+        if staff is not None:
+            staff.password_hash = hash_password(admin_pw)
+    db.flush()
+
+
 def seed_database(db: Session) -> None:
     """若数据库为空则初始化角色与预置账号，并幂等同步最新 v4 领域知识库。"""
     settings = get_settings()
+    admin_account = settings.admin_account.strip() or "fuxiaotong"
     admin_pw = settings.admin_initial_password.strip() or "fzu2026"
     existing_roles = db.execute(select(Role)).scalars().all()
     if not existing_roles:
@@ -780,7 +803,7 @@ def seed_database(db: Session) -> None:
         u_grad = User(account="student_chen", display_name="陈同学（研一）", password_hash=student_pw)
         u_editor = User(account="editor_wang", display_name="王老师（政策录入员）", password_hash=staff_pw)
         u_verifier = User(account="verifier_zhang", display_name="张老师（政策核验员）", password_hash=staff_pw)
-        u_admin = User(account="admin_fzu", display_name="福晓通管理员", password_hash=staff_pw)
+        u_admin = User(account=admin_account, display_name="福晓通管理员", password_hash=staff_pw)
         db.add_all([u_undergrad, u_grad, u_editor, u_verifier, u_admin])
         db.flush()
 
@@ -805,6 +828,8 @@ def seed_database(db: Session) -> None:
             UserRole(user_id=u_admin.user_id, role_id=roles["ADMIN"].role_id),
         ])
         db.flush()
+    else:
+        _sync_staff_accounts(db, admin_account, admin_pw)
 
     editor = db.execute(select(User).where(User.account == "editor_wang")).scalar_one_or_none()
     verifier = db.execute(select(User).where(User.account == "verifier_zhang")).scalar_one_or_none()
