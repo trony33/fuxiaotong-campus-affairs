@@ -94,8 +94,8 @@ export const InstallAppModal: React.FC<Props> = ({
               </div>
               <ol className="install-ol">
                 <li>用系统自带 <strong>Safari</strong> 打开上方网址（微信扫码请点右上角「···」选择在默认浏览器打开）。</li>
-                <li>点底部中间的 <strong>分享按钮（⬆）</strong>。</li>
-                <li>选择 <strong>「添加到主屏幕」</strong> 即可在桌面生成图标。</li>
+                <li>点击右下角 <strong>「···」</strong> 菜单再点 <strong>「共享」</strong>（旧版系统为底部中间的共享图标）。</li>
+                <li>下滑选择 <strong>「添加到主屏幕」</strong>（若未显示可点「更多」），再点右上角 <strong>「添加」</strong>。</li>
               </ol>
             </div>
 
