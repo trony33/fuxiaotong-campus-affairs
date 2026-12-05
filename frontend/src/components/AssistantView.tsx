@@ -63,37 +63,106 @@ export const AssistantView: React.FC<Props> = ({
 }) => {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const voiceBaseRef = useRef('');
   const streamEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     streamEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, sending]);
 
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore cleanup error
+      }
+    };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = input.trim();
     if (!text || sending) return;
     setInput('');
+    setVoiceHint(null);
     await onSend(text);
   };
 
   const handleVoiceInput = () => {
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      alert('当前浏览器暂不支持语音输入，可使用 Chrome 或 Edge 浏览器。');
+    if (listening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        setListening(false);
+      }
       return;
     }
+
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceHint('当前浏览器暂不支持网页语音识别，建议使用 Edge / Safari，或按 Win+H 调用系统语音输入。');
+      return;
+    }
+
+    setVoiceHint(null);
+    voiceBaseRef.current = input.trim();
+
     const rec = new SpeechRec();
     rec.lang = 'zh-CN';
-    rec.interimResults = false;
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    rec.onresult = (evt: any) => {
-      const transcript = evt.results?.[0]?.[0]?.transcript;
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      setListening(true);
+      setVoiceHint('正在聆听，请直接说话…（再次点击可结束）');
     };
-    rec.start();
+
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+      setVoiceHint((prev) => (prev && prev.startsWith('正在聆听') ? null : prev));
+    };
+
+    rec.onerror = (evt: any) => {
+      setListening(false);
+      recognitionRef.current = null;
+      const errCode = evt?.error || 'unknown';
+      const errorMap: Record<string, string> = {
+        network:
+          '浏览器内置语音识别服务连接失败（Chrome 依赖 Google 语音接口，国内直连会中断）。建议改用 Edge / iPhone Safari，或按 Win+H 使用系统语音输入。',
+        'not-allowed': '未获得麦克风权限，请点击浏览器地址栏左侧图标允许使用麦克风。',
+        'service-not-allowed': '当前浏览器禁止调用语音服务，请检查浏览器或系统麦克风隐私权限。',
+        'audio-capture': '未检测到可用麦克风，请检查电脑或耳机录音设备是否已启用。',
+        'no-speech': '没有检测到说话声音，请靠近麦克风再试一次。',
+        aborted: '',
+      };
+      const msg = errCode in errorMap ? errorMap[errCode] : `语音识别失败（${errCode}），可先使用键盘或系统语音输入。`;
+      setVoiceHint(msg || null);
+    };
+
+    rec.onresult = (evt: any) => {
+      let transcript = '';
+      for (let i = 0; i < evt.results.length; i += 1) {
+        transcript += evt.results[i]?.[0]?.transcript || '';
+      }
+      const trimmed = transcript.trim();
+      if (trimmed) {
+        setInput(voiceBaseRef.current ? `${voiceBaseRef.current} ${trimmed}` : trimmed);
+      }
+    };
+
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      recognitionRef.current = null;
+      setVoiceHint('无法启动麦克风，请刷新页面后重试。');
+    }
   };
 
   const speakText = (text: string) => {
@@ -319,9 +388,9 @@ export const AssistantView: React.FC<Props> = ({
                   type="button"
                   className="quiet-button"
                   onClick={handleVoiceInput}
-                  title="语音输入"
+                  title={listening ? '点击停止语音输入' : '语音输入'}
                 >
-                  {listening ? '🎙 聆听中…' : '🎙 语音'}
+                  {listening ? '⏹ 停止聆听' : '🎙 语音'}
                 </button>
                 <span className="composer-hint">{input.length}/500</span>
                 <button className="primary-button" type="submit" disabled={sending || !input.trim()}>
@@ -329,6 +398,21 @@ export const AssistantView: React.FC<Props> = ({
                 </button>
               </div>
             </div>
+            {voiceHint && (
+              <div
+                style={{
+                  marginTop: 6,
+                  fontSize: 12,
+                  color: listening ? '#0a523e' : '#9a5b13',
+                  background: listening ? '#edf7f2' : '#fff8eb',
+                  border: `1px solid ${listening ? '#c5e2d3' : '#f1d6a7'}`,
+                  borderRadius: 8,
+                  padding: '6px 10px',
+                }}
+              >
+                {voiceHint}
+              </div>
+            )}
           </form>
         </section>
 
